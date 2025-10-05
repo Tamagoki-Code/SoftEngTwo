@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>AR — Point & Info (marker-based)</title>
+  <style>
+    /* --- Page + overlay styling --- */
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial}
+    .instructions{position:fixed;left:12px;top:12px;background:rgba(0,0,0,0.6);color:#fff;padding:10px 12px;border-radius:8px;z-index:10;font-size:14px}
+    .overlay-card{
+      position:fixed;right:12px;bottom:12px;z-index:11;max-width:360px;background:rgba(255,255,255,0.98);border-radius:12px;padding:14px;box-shadow:0 6px 22px rgba(0,0,0,0.25);display:none;
+    }
+    .overlay-card h3{margin:0 0 6px 0;font-size:18px}
+    .overlay-card p{margin:0;font-size:14px;color:#222}
+    .overlay-card .meta{margin-top:8px;font-size:12px;color:#666}
+    .btn{display:inline-block;margin-top:10px;padding:8px 10px;border-radius:8px;background:#0b63d6;color:#fff;text-decoration:none}
+
+    /* small-screen adjustments */
+    @media (max-width:640px){
+      .overlay-card{left:12px;right:12px;bottom:12px;max-width:none}
+      .instructions{font-size:13px}
+    }
+
+    /* A-Frame canvas fill */
+    a-scene{width:100%;height:100%;display:block}
+  </style>
+  <!-- CDN libraries (A-Frame + AR.js) -->
+  <script src="https://cdn.jsdelivr.net/npm/aframe@1.3.0/dist/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.3.2/aframe/build/aframe-ar-nft.min.js"></script>
+</head>
+<body>
+  <div class="instructions">
+    Point your camera at the <strong>Hiro</strong> marker (printed/onscreen). When the marker is in view an information card will appear. Use HTTPS and allow camera access.
+  </div>
+
+  <div class="overlay-card" id="infoCard" role="dialog" aria-live="polite">
+    <h3 id="infoTitle">Title</h3>
+    <p id="infoText">Description text will appear here when the AR marker is detected.</p>
+    <div class="meta" id="infoMeta">More details · Distance: —</div>
+    <a class="btn" id="moreBtn" href="#" target="_blank">More info</a>
+  </div>
+
+  <!-- A-Frame scene with AR.js marker-based setup -->
+  <a-scene embedded arjs="sourceType: webcam; debugUIEnabled: false;">
+
+    <!-- Camera (automatically inserted when using AR.js) -->
+    <!-- A marker that uses the default "hiro" preset -->
+    <a-marker preset="hiro" id="hiroMarker">
+
+      <!-- Simple visible 3D plane to indicate detection (for fun) -->
+      <a-plane position="0 0 0" rotation="-90 0 0" width="1.5" height="0.9" material="color: #fff; opacity: 0.9;" ></a-plane>
+
+      <!-- Floating label above the marker -->
+      <a-entity position="0 0.55 0" rotation="0 0 0">
+        <a-entity text="value: Pointed object; align: center; width: 2.5; color: #000;" ></a-entity>
+      </a-entity>
+
+    </a-marker>
+
+    <a-entity camera></a-entity>
+  </a-scene>
+
+  <script>
+    // --- Data store: map marker IDs (or image IDs) to information ---
+    // In a real project you'd fetch this from a server or have richer matching logic.
+    const infoDB = {
+      'hiro': {
+        title: 'Hiro Marker Object',
+        text: 'This is a demo object attached to the standard Hiro marker (used by AR.js). Replace this text with details about the real-life object you want to tag.',
+        meta: 'Category: Demo · Tag: HIRO',
+        link: 'https://ar-js-org.github.io/AR.js-Docs/'
+      }
+    };
+
+    const infoCard = document.getElementById('infoCard');
+    const infoTitle = document.getElementById('infoTitle');
+    const infoText = document.getElementById('infoText');
+    const infoMeta = document.getElementById('infoMeta');
+    const moreBtn = document.getElementById('moreBtn');
+
+    // Marker element
+    const marker = document.querySelector('#hiroMarker');
+
+    // When marker is found, populate and show overlay
+    marker.addEventListener('markerFound', () => {
+      const id = 'hiro'; // preset id for this example
+      const data = infoDB[id] || { title: 'Unknown', text: 'No info available', meta: '' };
+      infoTitle.textContent = data.title;
+      infoText.textContent = data.text;
+      infoMeta.textContent = data.meta;
+      moreBtn.href = data.link || '#';
+      infoCard.style.display = 'block';
+    });
+
+    // Hide when marker lost
+    marker.addEventListener('markerLost', () => {
+      infoCard.style.display = 'none';
+    });
+
+    // Example: allow clicking the overlay to pin/unpin
+    let pinned = false;
+    infoCard.addEventListener('click', (e) => {
+      // simple toggle; if you have links keep them working
+      if (e.target.tagName.toLowerCase() === 'a') return; // let link work
+      pinned = !pinned;
+      infoCard.style.boxShadow = pinned ? '0 10px 30px rgba(0,0,0,0.35)' : '0 6px 22px rgba(0,0,0,0.25)';
+    });
+
+    // --- Advanced ideas (uncomment/use for production) ---
+    // 1) Replace the marker preset with an image target (NFT or image tracking) for real objects.
+    // 2) Use a backend (Firebase / CMS) keyed by image-hash or marker id to return JSON info.
+    // 3) Use geolocation + WebXR for markerless world-anchored AR.
+
+    // Development note: host over HTTPS and allow camera access. On desktops you can use a webcam; on phones it's best to open via https URL and grant camera permission.
+  </script>
+</body>
+</html>
